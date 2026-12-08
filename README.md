@@ -32,3 +32,23 @@ Follow `powerbi/domain_dashboard_spec.md`, reconcile measures against Python and
 
 ## Author
 Chitrang
+
+## Measured findings (synthetic dataset)
+
+The notebooks were executed successfully against the included synthetic dataset (650 subscription-customer records). Figures below are calculated from the committed CSV and are for portfolio demonstration only.
+
+- **Customers in sample:** 650.
+- **Customers marked as churned:** 125.
+- **Overall churn rate:** 19.2%.
+- **Monthly contract churn:** 25.6% (51 of 199 customers).
+- **Annual contract churn:** 15.8% (35 of 222 customers).
+- **Two-year contract churn:** 17.0% (39 of 229 customers).
+- **Average tenure:** 36.1 months.
+
+**Interpretation:** Monthly-contract customers have the highest observed churn rate in this sample. Contract type is an association in synthetic data, not proof of causation; validate with real customer and service context before acting.
+
+> Data is synthetic. Model outputs are educational and are not a production churn prediction system.
+
+## Power BI report status
+
+The report layout and DAX measures are specified in [powerbi/domain_dashboard_spec.md](powerbi/domain_dashboard_spec.md). A genuine Power BI Desktop report (.pbix) and screenshots have not yet been added.
