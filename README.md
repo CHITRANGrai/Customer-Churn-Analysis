@@ -1,29 +1,24 @@
-# Customer Churn Analysis
+# Customer Churn & Retention
 
-Customer analytics and machine learning to explore churn patterns and compare Logistic Regression with Random Forest on a reproducible synthetic telecom-style dataset.
+Portfolio analysis of subscription customers using Python, SQL and Power BI.
 
-## Stack
-Python, pandas, NumPy, Matplotlib, scikit-learn, SQL.
+## Deliverables
+- Jupyter notebook for synthetic data generation, cleaning, KPI analysis and visualization
+- SQL query examples in sql/
+- Power BI dashboard specification in powerbi/dashboard_spec.md
+- Business recommendations and validation checklist in docs/
 
-## Run
-```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-# macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-python src/analysis.py
-```
+## KPIs
+churn rate, retention rate, tenure cohorts and support contacts
 
-## Outputs
-Synthetic customer records, churn-by-contract summary, model metrics, and charts in `outputs/`.
+## Run locally
+Install dependencies with pip install -r requirements.txt, launch Jupyter Lab, and run notebooks/01_analysis.ipynb. The notebook exports data/processed/analysis_dataset.csv.
 
-## Questions explored
-- What proportion of customers churn?
-- How do contract types, tenure, and support availability relate to churn?
-- How do classification models perform on held-out data?
+## Data notice
+The notebook uses synthetic demonstration data only. Results are illustrative, not findings about a real organization or population. Validate all metrics before making decisions.
 
-## Evaluation
-The script reports ROC-AUC and classification metrics. Accuracy alone can be misleading when classes are imbalanced.
+## Power BI
+Follow the dashboard specification and create the native PBIX file in Power BI Desktop. PBIX binaries are not generated automatically by this repository.
 
-## Data note
-All records are fictional. Model scores are illustrative and are not a real-world benchmark or a guarantee of retention outcomes.
+## Author
+Chitrang
