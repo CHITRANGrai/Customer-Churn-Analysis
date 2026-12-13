@@ -1,126 +1,177 @@
 import { useMemo, useState } from 'react'
 import raw from '../data/subscription_customers.csv?raw'
-import { parseCsv, pct, type Row } from './csv.ts'
+import { parseCsv, pct } from './csv.ts'
+import { Grid, Heat, Kpis, Panel, Pills, Reading, Shell, Stacks, bandLabel, binEdges, inBin, points, topStack, type GridRow } from './desk.tsx'
 
-const rows = parseCsv(raw)
-const buckets = [
-  { name: '0–12 months', test: (n: number) => n <= 12 },
-  { name: '13–24 months', test: (n: number) => n >= 13 && n <= 24 },
-  { name: '25–48 months', test: (n: number) => n >= 25 && n <= 48 },
-  { name: '49+ months', test: (n: number) => n >= 49 },
-]
+type Customer = {
+  id: string
+  customer_id: string
+  tenure_months: string
+  monthly_charges: string
+  support_tickets: string
+  contract_type: string
+  usage_hours: string
+  churn: string
+}
 
-function keyOf(row: Row) {
-  return row.customer_id
+const rows: Customer[] = parseCsv(raw).map((row) => ({
+  id: row.customer_id,
+  customer_id: row.customer_id,
+  tenure_months: row.tenure_months,
+  monthly_charges: row.monthly_charges,
+  support_tickets: row.support_tickets,
+  contract_type: row.contract_type,
+  usage_hours: row.usage_hours,
+  churn: row.churn,
+}))
+const contracts = ['Monthly', 'Annual', 'Two-year']
+const tenures = ['0–12 mo', '13–24 mo', '25–48 mo', '49+ mo']
+const ticketBands = ['0', '1', '2', '3+']
+const chargeEdges = binEdges(rows.map((row) => Number(row.monthly_charges)), 5)
+const usageEdges = binEdges(rows.map((row) => Number(row.usage_hours)), 5)
+const baseLeave = rows.filter((row) => row.churn === '1').length
+const baseRate = baseLeave / rows.length
+
+function tenureName(value: number) {
+  if (value <= 12) return '0–12 mo'
+  if (value <= 24) return '13–24 mo'
+  if (value <= 48) return '25–48 mo'
+  return '49+ mo'
+}
+function ticketBand(value: string) {
+  const count = Number(value)
+  return count >= 3 ? '3+' : String(count)
+}
+function stack(group: typeof rows) {
+  const leave = group.filter((row) => row.churn === '1').length
+  return { stay: group.length - leave, leave }
 }
 
 export default function App() {
   const [contract, setContract] = useState('All')
-  const [bucket, setBucket] = useState('All')
-  const [picked, setPicked] = useState<string | null>(null)
-  const contracts = ['All', ...new Set(rows.map((row) => row.contract_type))]
+  const [tenure, setTenure] = useState('All')
+  const [tickets, setTickets] = useState('All')
+  const [chargeBin, setChargeBin] = useState<number | null>(null)
+  const [usageBin, setUsageBin] = useState<number | null>(null)
+  const [picked, setPicked] = useState('')
+  const [pin, setPin] = useState<{ name: string; rate: number; count: number } | null>(null)
 
-  const inBucket = (row: Row) => bucket === 'All' || buckets.find((item) => item.name === bucket)?.test(Number(row.tenure_months))
-  const tenureRows = useMemo(() => rows.filter((row) => inBucket(row)), [bucket])
-  const contractRows = useMemo(
-    () => rows.filter((row) => contract === 'All' || row.contract_type === contract),
-    [contract],
+  const pass = (row: (typeof rows)[number], skip: string) => (
+    (skip === 'contract' || contract === 'All' || row.contract_type === contract) &&
+    (skip === 'tenure' || tenure === 'All' || tenureName(Number(row.tenure_months)) === tenure) &&
+    (skip === 'tickets' || tickets === 'All' || ticketBand(row.support_tickets) === tickets) &&
+    (skip === 'charge' || inBin(Number(row.monthly_charges), chargeEdges, chargeBin)) &&
+    (skip === 'usage' || inBin(Number(row.usage_hours), usageEdges, usageBin))
   )
-  const filtered = useMemo(
-    () => contractRows.filter((row) => inBucket(row)),
-    [bucket, contractRows],
-  )
-
-  const churned = filtered.filter((row) => row.churn === '1').length
-  const rate = churned / Math.max(filtered.length, 1)
+  const filtered = useMemo(() => rows.filter((row) => pass(row, '')), [chargeBin, contract, tenure, tickets, usageBin])
+  const leave = filtered.filter((row) => row.churn === '1').length
+  const rate = leave / Math.max(filtered.length, 1)
   const avgTenure = filtered.reduce((sum, row) => sum + Number(row.tenure_months), 0) / Math.max(filtered.length, 1)
-  const byContract = contracts.filter((name) => name !== 'All').map((name) => {
-    const group = tenureRows.filter((row) => row.contract_type === name)
+  const contractRows = rows.filter((row) => pass(row, 'contract'))
+  const tenureRows = rows.filter((row) => pass(row, 'tenure'))
+  const ticketRows = rows.filter((row) => pass(row, 'tickets'))
+  const chargeRows = rows.filter((row) => pass(row, 'charge'))
+  const usageRows = rows.filter((row) => pass(row, 'usage'))
+  const matrix = rows.filter((row) => (
+    (tickets === 'All' || ticketBand(row.support_tickets) === tickets) &&
+    inBin(Number(row.monthly_charges), chargeEdges, chargeBin) &&
+    inBin(Number(row.usage_hours), usageEdges, usageBin)
+  ))
+  const byContract = contracts.map((name) => ({ id: name, label: name, ...stack(contractRows.filter((row) => row.contract_type === name)) }))
+  const byTenure = tenures.map((name) => ({ id: name, label: name, ...stack(tenureRows.filter((row) => tenureName(Number(row.tenure_months)) === name)) }))
+  const byTickets = ticketBands.map((name) => ({ id: name, label: name === '1' ? '1 ticket' : name === '3+' ? '3 or more' : `${name} tickets`, ...stack(ticketRows.filter((row) => ticketBand(row.support_tickets) === name)) }))
+  const byCharge = chargeEdges.slice(0, -1).map((_, index) => ({ id: String(index), label: bandLabel(chargeEdges, index, true), ...stack(chargeRows.filter((row) => inBin(Number(row.monthly_charges), chargeEdges, index))) }))
+  const byUsage = usageEdges.slice(0, -1).map((_, index) => ({ id: String(index), label: `${bandLabel(usageEdges, index)} hrs`, ...stack(usageRows.filter((row) => inBin(Number(row.usage_hours), usageEdges, index))) }))
+  const maxHeat = Math.max(...contracts.flatMap((rowName) => tenures.map((colName) => {
+    const group = matrix.filter((row) => row.contract_type === rowName && tenureName(Number(row.tenure_months)) === colName)
+    return group.length ? group.filter((row) => row.churn === '1').length / group.length : 0
+  })), 0.001)
+  const cells = contracts.flatMap((rowName) => tenures.map((colName) => {
+    const group = matrix.filter((row) => row.contract_type === rowName && tenureName(Number(row.tenure_months)) === colName)
     const left = group.filter((row) => row.churn === '1').length
-    return { name, count: group.length, rate: group.length ? left / group.length : 0 }
-  })
-  const byBucket = buckets.map((item) => {
-    const group = contractRows.filter((row) => item.test(Number(row.tenure_months)))
-    const left = group.filter((row) => row.churn === '1').length
-    return { name: item.name, count: group.length, rate: group.length ? left / group.length : 0 }
-  })
-  const maxRate = Math.max(...byContract.map((item) => item.rate), ...byBucket.map((item) => item.rate), 0.001)
-  const chosen = filtered.find((row) => keyOf(row) === picked)
+    const cellRate = group.length ? left / group.length : 0
+    return { row: rowName, col: colName, text: pct(cellRate), title: `${left} of ${group.length} churned`, level: cellRate / maxHeat, count: group.length }
+  }))
+  const best = topStack(byContract)
+  const gridRows: GridRow[] = filtered.map((row) => ({
+    id: row.id,
+    cells: {
+      id: row.customer_id,
+      tenure: row.tenure_months,
+      contract: row.contract_type,
+      monthly: row.monthly_charges,
+      tickets: row.support_tickets,
+      hours: row.usage_hours,
+      churn: row.churn === '1' ? 'Yes' : 'No',
+    },
+    detail: `Customer ${row.customer_id} has been here ${row.tenure_months} months on a ${row.contract_type} contract, with ${row.support_tickets} tickets and ${row.usage_hours} usage hours. Churn label: ${row.churn === '1' ? 'yes' : 'no'}.`,
+  }))
+  const pills = [
+    contract !== 'All' ? { label: contract, clear: () => setContract('All') } : null,
+    tenure !== 'All' ? { label: tenure, clear: () => setTenure('All') } : null,
+    tickets !== 'All' ? { label: tickets === '1' ? '1 ticket' : tickets === '3+' ? '3 or more tickets' : `${tickets} tickets`, clear: () => setTickets('All') } : null,
+    chargeBin !== null ? { label: `${bandLabel(chargeEdges, chargeBin, true)} / month`, clear: () => setChargeBin(null) } : null,
+    usageBin !== null ? { label: `${bandLabel(usageEdges, usageBin)} hours`, clear: () => setUsageBin(null) } : null,
+  ].filter((item) => item !== null)
+  const reading = filtered.length
+    ? `This view has ${filtered.length.toLocaleString()} customers, ${leave.toLocaleString()} churned, a ${pct(rate)} rate, ${points(rate, baseRate)} (${pct(baseRate)}, 125 of 650). Average tenure here is ${avgTenure.toFixed(1)} months. ${best ? `${best.label} is the highest contract rate still in play, at ${pct(best.leave / (best.stay + best.leave))}.` : ''} ${pin ? `Pinned slice “${pin.name}” was ${pct(pin.rate)} on ${pin.count.toLocaleString()} rows.` : ''}`
+    : 'No rows match these filters. Clear a pill or reset the view.'
+
+  function reset() {
+    setContract('All'); setTenure('All'); setTickets('All'); setChargeBin(null); setUsageBin(null); setPicked('')
+  }
 
   return (
-    <>
-      <header className="top">
-        <div>
-          <p className="eyebrow">Synthetic subscription rows</p>
-          <strong>Customer Churn Analysis</strong>
-        </div>
-        <span>Click a contract or a tenure band. The cards recount that slice.</span>
-      </header>
-      <main>
-        <section className="kpis">
-          <article><b>{filtered.length.toLocaleString()}</b><span>Customers in view</span></article>
-          <article><b>{churned.toLocaleString()}</b><span>Churned in this slice</span></article>
-          <article><b>{pct(rate)}</b><span>Churn rate</span></article>
-          <article><b>{avgTenure.toFixed(1)}</b><span>Average tenure, months</span></article>
-        </section>
-        <section className="grid">
-          <div className="card">
-            <h2>Churn by contract</h2>
-            <div className="chips">
-              {contracts.map((name) => (
-                <button key={name} className={contract === name ? 'on' : ''} type="button" onClick={() => { setContract(name); setPicked(null) }}>{name}</button>
-              ))}
-            </div>
-            <div className="bars">
-              {byContract.map((item) => (
-                <button key={item.name} className={contract === item.name ? 'bar on' : 'bar'} type="button" onClick={() => { setContract(contract === item.name ? 'All' : item.name); setPicked(null) }}>
-                  <span>{item.name}</span>
-                  <span className="track"><span style={{ width: `${(item.rate / maxRate) * 100}%` }} /></span>
-                  <b>{item.count ? `${pct(item.rate)} · ${item.count}` : '—'}</b>
-                </button>
-              ))}
-            </div>
-            <p className="muted">The full file is 125 of 650, or 19.2%. A higher bar is a group difference, not a cause.</p>
-          </div>
-          <div className="card">
-            <h2>Churn by tenure</h2>
-            <div className="bars">
-              {byBucket.map((item) => (
-                <button key={item.name} className={bucket === item.name ? 'bar on' : 'bar'} type="button" onClick={() => { setBucket(bucket === item.name ? 'All' : item.name); setPicked(null) }}>
-                  <span>{item.name}</span>
-                  <span className="track"><span style={{ width: `${(item.rate / maxRate) * 100}%` }} /></span>
-                  <b>{item.count ? `${pct(item.rate)} · ${item.count}` : '—'}</b>
-                </button>
-              ))}
-            </div>
-          </div>
-        </section>
-        <section className="card">
-          <h2>Rows in this view</h2>
-          <table>
-            <thead><tr><th>Customer</th><th>Tenure</th><th>Contract</th><th>Monthly</th><th>Tickets</th><th>Hours</th><th>Churn</th></tr></thead>
-            <tbody>
-              {filtered.slice(0, 8).map((row) => (
-                <tr key={row.customer_id} className={picked === row.customer_id ? 'on' : ''} onClick={() => setPicked(picked === row.customer_id ? null : row.customer_id)}>
-                  <td>{row.customer_id}</td>
-                  <td>{row.tenure_months}</td>
-                  <td>{row.contract_type}</td>
-                  <td>{row.monthly_charges}</td>
-                  <td>{row.support_tickets}</td>
-                  <td>{row.usage_hours}</td>
-                  <td className={row.churn === '1' ? 'bad' : 'ok'}>{row.churn === '1' ? 'Yes' : 'No'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="muted">Showing {Math.min(8, filtered.length)} of {filtered.length.toLocaleString()}.</p>
-          {chosen && (
-            <p className="detail">
-              Customer {chosen.customer_id} has been here {chosen.tenure_months} months on a {chosen.contract_type} contract, with {chosen.support_tickets} tickets and {chosen.usage_hours} usage hours. Churn label: {chosen.churn === '1' ? 'yes' : 'no'}.
-            </p>
-          )}
-        </section>
-      </main>
-    </>
+    <Shell
+      mark="Analyst console"
+      title="Customer Churn Analysis"
+      lede="A contract-by-tenure grid, plus charge and usage bins. Clicking one keeps the others in place."
+      facts={['650 synthetic customers', '125 churned · 19.2%', 'Average tenure 36.1 months']}
+      caution="A higher bar is a group difference in this file. It is not a cause, and it is not a forecast for a real customer."
+      pinText={pin ? `Pinned: ${pin.name} · ${pct(pin.rate)} · ${pin.count.toLocaleString()} rows` : null}
+      pinLabel={pin ? 'Clear pin' : 'Pin this slice'}
+      onPin={() => setPin(pin ? null : { name: pills.map((item) => item.label).join(', ') || 'Full file', rate, count: filtered.length })}
+      onReset={reset}
+    >
+      <Pills items={pills} />
+      <Kpis items={[
+        { label: 'Customers in view', value: filtered.length.toLocaleString(), hint: `${pct(filtered.length / rows.length)} of the file` },
+        { label: 'Churned', value: leave.toLocaleString(), hint: '125 in the full file' },
+        { label: 'Churn rate', value: pct(rate), hint: points(rate, baseRate) },
+        { label: 'Average tenure', value: avgTenure.toFixed(1), hint: 'Months in this slice' },
+      ]} />
+      <div className="layout">
+        <Panel title="Contract × tenure" hint="Each cell is the churn rate for that pair. Click it to keep only those rows." wide>
+          <Heat rowLabels={contracts} colLabels={tenures} cells={cells} active={contract !== 'All' && tenure !== 'All' ? `${contract}|${tenure}` : ''} head="96px" onPick={(rowName, colName) => {
+            if (contract === rowName && tenure === colName) { setContract('All'); setTenure('All') } else { setContract(rowName); setTenure(colName) }
+            setPicked('')
+          }} />
+        </Panel>
+        <Panel title="Contract">
+          <Stacks items={byContract} active={contract} leaveName="churned" stayName="stayed" onPick={(id) => { setContract(id); setPicked('') }} />
+        </Panel>
+        <Panel title="Tenure band">
+          <Stacks items={byTenure} active={tenure} leaveName="churned" stayName="stayed" onPick={(id) => { setTenure(id); setPicked('') }} />
+        </Panel>
+        <Panel title="Support tickets">
+          <Stacks items={byTickets} active={tickets} leaveName="churned" stayName="stayed" onPick={(id) => { setTickets(id); setPicked('') }} />
+        </Panel>
+        <Panel title="Monthly charge and usage">
+          <Stacks items={byCharge} active={chargeBin === null ? '' : String(chargeBin)} leaveName="churned" stayName="stayed" onPick={(id) => { setChargeBin(id === 'All' ? null : Number(id)); setPicked('') }} />
+          <Stacks items={byUsage} active={usageBin === null ? '' : String(usageBin)} leaveName="churned" stayName="stayed" onPick={(id) => { setUsageBin(id === 'All' ? null : Number(id)); setPicked('') }} />
+        </Panel>
+        <Panel title="Rows in this view" wide>
+          <Grid
+            key={pills.map((item) => item.label).join('|') || 'all'}
+            columns={[{ key: 'id', label: 'Customer' }, { key: 'tenure', label: 'Tenure' }, { key: 'contract', label: 'Contract' }, { key: 'monthly', label: 'Monthly' }, { key: 'tickets', label: 'Tickets' }, { key: 'hours', label: 'Hours' }, { key: 'churn', label: 'Churn' }]}
+            rows={gridRows}
+            picked={picked}
+            toneKey="churn"
+            onPick={setPicked}
+          />
+        </Panel>
+      </div>
+      <Reading text={reading} />
+    </Shell>
   )
 }
