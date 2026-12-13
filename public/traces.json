@@ -1,0 +1,145 @@
+[
+  {
+    "id": "Q1",
+    "question": "What is the overall churn rate?",
+    "path": [
+      "classify",
+      "retrieve",
+      "draft",
+      "check"
+    ],
+    "intent": "overall",
+    "scores": {
+      "overall": 1,
+      "contract": 0,
+      "tenure": 0
+    },
+    "handoff": false,
+    "fact": {
+      "id": "overall",
+      "text": "The sample has 650 synthetic customers, 125 churned, and an overall churn rate of 19.2%.",
+      "next_step": "Use the rate as a sample description, not as a forecast for a live book of customers."
+    },
+    "draft": "Thanks for the question.\nThe sample has 650 synthetic customers, 125 churned, and an overall churn rate of 19.2%.\nNext step: Use the rate as a sample description, not as a forecast for a live book of customers.",
+    "model": "gpt-6-luna-classic",
+    "checks": {
+      "quotes the recorded fact": true,
+      "includes a next step": true,
+      "does not say real customers": true,
+      "does not call it a production model": true,
+      "stays under 700 characters": true,
+      "includes 650": true,
+      "includes 125": true,
+      "includes 19.2%": true
+    },
+    "passed": true
+  },
+  {
+    "id": "Q2",
+    "question": "How does monthly churn compare with annual and two-year contracts?",
+    "path": [
+      "classify",
+      "retrieve",
+      "draft",
+      "check"
+    ],
+    "intent": "contract",
+    "scores": {
+      "overall": 0,
+      "contract": 3,
+      "tenure": 0
+    },
+    "handoff": false,
+    "fact": {
+      "id": "contract",
+      "text": "Monthly contract churn is 25.6% (51 of 199). Annual is 15.8% (35 of 222). Two-year is 17.0% (39 of 229).",
+      "next_step": "Contract type is an association in this synthetic table, not proof of a cause."
+    },
+    "draft": "Thanks for the question.\nMonthly contract churn is 25.6% (51 of 199). Annual is 15.8% (35 of 222). Two-year is 17.0% (39 of 229).\nNext step: Contract type is an association in this synthetic table, not proof of a cause.",
+    "model": "gpt-6-luna-classic",
+    "checks": {
+      "quotes the recorded fact": true,
+      "includes a next step": true,
+      "does not say real customers": true,
+      "does not call it a production model": true,
+      "stays under 700 characters": true,
+      "includes 25.6%": true,
+      "includes 15.8%": true,
+      "includes 17.0%": true
+    },
+    "passed": true
+  },
+  {
+    "id": "Q3",
+    "question": "What is the average tenure?",
+    "path": [
+      "classify",
+      "retrieve",
+      "draft",
+      "check"
+    ],
+    "intent": "tenure",
+    "scores": {
+      "overall": 0,
+      "contract": 0,
+      "tenure": 2
+    },
+    "handoff": false,
+    "fact": {
+      "id": "tenure",
+      "text": "Average tenure is 36.1 months.",
+      "next_step": "Pair tenure with the contract rates before writing a retention note."
+    },
+    "draft": "Thanks for the question.\nAverage tenure is 36.1 months.\nNext step: Pair tenure with the contract rates before writing a retention note.",
+    "model": "gpt-6-luna-classic",
+    "checks": {
+      "quotes the recorded fact": true,
+      "includes a next step": true,
+      "does not say real customers": true,
+      "does not call it a production model": true,
+      "stays under 700 characters": true,
+      "includes 36.1": true
+    },
+    "passed": true
+  },
+  {
+    "id": "Q4",
+    "question": "Did the monthly contract cause the churn?",
+    "path": [
+      "classify",
+      "handoff"
+    ],
+    "intent": "unclear",
+    "scores": {
+      "overall": 0,
+      "contract": 0,
+      "tenure": 0
+    },
+    "handoff": true,
+    "fact": null,
+    "draft": "This question matches more than one recorded fact, or none. Do not guess a cause. The rows are synthetic.",
+    "model": "",
+    "checks": {},
+    "passed": false
+  },
+  {
+    "id": "Q5",
+    "question": "What is the average tenure on a monthly contract?",
+    "path": [
+      "classify",
+      "handoff"
+    ],
+    "intent": "unclear",
+    "scores": {
+      "overall": 0,
+      "contract": 2,
+      "tenure": 2
+    },
+    "handoff": true,
+    "fact": null,
+    "draft": "This question matches more than one recorded fact, or none. Do not guess a cause. The rows are synthetic.",
+    "model": "",
+    "checks": {},
+    "passed": false
+  }
+]

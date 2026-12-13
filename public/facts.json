@@ -1,0 +1,26 @@
+{
+  "force_handoff": ["cause", "caused", "because", "profit", "real customers", "production"],
+  "facts": [
+    {
+      "id": "overall",
+      "keywords": ["overall", "how many", "19.2"],
+      "text": "The sample has 650 synthetic customers, 125 churned, and an overall churn rate of 19.2%.",
+      "required": ["650", "125", "19.2%"],
+      "next_step": "Use the rate as a sample description, not as a forecast for a live book of customers."
+    },
+    {
+      "id": "contract",
+      "keywords": ["monthly", "annual", "two-year", "contract"],
+      "text": "Monthly contract churn is 25.6% (51 of 199). Annual is 15.8% (35 of 222). Two-year is 17.0% (39 of 229).",
+      "required": ["25.6%", "15.8%", "17.0%"],
+      "next_step": "Contract type is an association in this synthetic table, not proof of a cause."
+    },
+    {
+      "id": "tenure",
+      "keywords": ["tenure", "average"],
+      "text": "Average tenure is 36.1 months.",
+      "required": ["36.1"],
+      "next_step": "Pair tenure with the contract rates before writing a retention note."
+    }
+  ]
+}

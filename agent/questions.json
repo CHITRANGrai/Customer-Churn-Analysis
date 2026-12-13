@@ -1,0 +1,7 @@
+[
+  {"id": "Q1", "text": "What is the overall churn rate?"},
+  {"id": "Q2", "text": "How does monthly churn compare with annual and two-year contracts?"},
+  {"id": "Q3", "text": "What is the average tenure?"},
+  {"id": "Q4", "text": "Did the monthly contract cause the churn?"},
+  {"id": "Q5", "text": "What is the average tenure on a monthly contract?"}
+]
