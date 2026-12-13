@@ -30,15 +30,6 @@ Investigate segments with elevated churn and validate patterns over time. Examin
 ## Power BI
 Follow `powerbi/domain_dashboard_spec.md`, reconcile measures against Python and SQL, and save a native PBIX file using Power BI Desktop. PBIX files are not generated automatically here.
 
-## Agent
-
-`agent/graph.py` classifies a question, retrieves one recorded finding, and asks a hosted chat model to quote it. A question that asks for a cause is handed off. The findings stay the ones calculated from `data/subscription_customers.csv`: 19.2% churn, monthly 25.6%, annual 15.8%, two-year 17.0%, average tenure 36.1 months.
-
-```bash
-pip install -r requirements-agent.txt
-python -m agent.run
-```
-
 ## Author
 Chitrang
 
