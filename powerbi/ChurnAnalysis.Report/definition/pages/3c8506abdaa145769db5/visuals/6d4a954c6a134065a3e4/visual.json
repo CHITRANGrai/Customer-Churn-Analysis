@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
+  "name": "6d4a954c6a134065a3e4",
+  "position": {
+    "x": 16,
+    "y": 84,
+    "z": 1,
+    "height": 220,
+    "width": 210,
+    "tabOrder": 1
+  },
+  "visual": {
+    "visualType": "slicer",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Subscribers"
+                    }
+                  },
+                  "Property": "contract_type"
+                }
+              },
+              "queryRef": "Subscribers.contract_type",
+              "nativeQueryRef": "contract_type",
+              "active": true
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

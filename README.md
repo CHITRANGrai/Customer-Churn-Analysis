@@ -4,6 +4,8 @@ Portfolio project using Python, SQL and Power BI.
 
 **Live view:** https://customer-churn-analysis-beryl.vercel.app
 
+**Power BI:** open `powerbi/ChurnAnalysis.pbip` in Power BI Desktop and press Refresh. The query reads `data/subscription_customers.csv`. On another computer, set that file path under Transform data. Full file: 650 customers, 125 churned, 19.2% churn rate, average tenure 36.1 months. A higher rate is a group difference in this file, not a cause.
+
 ## Files
 - `data/subscription_customers.csv` — 650-row synthetic dataset
 - `notebooks/02_domain_analysis.ipynb` — domain-specific data quality checks, KPI analysis and visualizations

@@ -1,0 +1,100 @@
+table Subscribers
+	lineageTag: cb80e6c4-c2f4-4e21-b40d-7880dac55243
+
+	column customer_id
+		dataType: int64
+		lineageTag: e3f96619-f916-4bff-823c-be721c3a49e3
+		formatString: "0"
+		summarizeBy: none
+		sourceColumn: customer_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column tenure_months
+		dataType: int64
+		lineageTag: 3f21b116-3fd9-4464-bcb8-ddf372a9e379
+		formatString: "0"
+		summarizeBy: average
+		sourceColumn: tenure_months
+
+		annotation SummarizationSetBy = Automatic
+
+	column monthly_charges
+		dataType: double
+		lineageTag: 7f5420cf-f5ec-407a-b660-7a2c813f5fe1
+		formatString: "0.00"
+		summarizeBy: average
+		sourceColumn: monthly_charges
+
+		annotation SummarizationSetBy = Automatic
+
+	column support_tickets
+		dataType: int64
+		lineageTag: 7cd23008-f910-41ce-8aed-f022a3bba457
+		formatString: "0"
+		summarizeBy: average
+		sourceColumn: support_tickets
+
+		annotation SummarizationSetBy = Automatic
+
+	column contract_type
+		dataType: string
+		lineageTag: 6742d151-0cba-47dd-a6cd-87b100b5a2f0
+		summarizeBy: none
+		sourceColumn: contract_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column usage_hours
+		dataType: double
+		lineageTag: c17b5a13-551d-432c-9ad7-d3761ca94dd1
+		formatString: "0.0"
+		summarizeBy: average
+		sourceColumn: usage_hours
+
+		annotation SummarizationSetBy = Automatic
+
+	column churn
+		dataType: int64
+		lineageTag: bb9fa4b7-036f-486b-aec1-841baf7173e6
+		formatString: "0"
+		summarizeBy: sum
+		sourceColumn: churn
+
+		annotation SummarizationSetBy = Automatic
+
+	column TenureBand
+		dataType: string
+		lineageTag: 91256108-b49c-428d-9027-255d1bf8dcb3
+		summarizeBy: none
+		sourceColumn: TenureBand
+
+		annotation SummarizationSetBy = Automatic
+
+	measure Customers = COUNTROWS ( Subscribers )
+		formatString: "#,0"
+		lineageTag: cd7842c5-17b5-48c7-9938-8297d40f6540
+
+	measure Churned = SUM ( Subscribers[churn] )
+		formatString: "#,0"
+		lineageTag: 2077456c-855b-4abf-96bd-df9d262c3603
+
+	measure 'Churn Rate' = DIVIDE ( [Churned], [Customers] )
+		formatString: "0.0%"
+		lineageTag: c92e63b8-2b42-4b2d-9dbb-efdd85619bdd
+
+	measure 'Average tenure' = AVERAGE ( Subscribers[tenure_months] )
+		formatString: "0.0"
+		lineageTag: 3ad33b70-fe33-4719-be33-7a9452ac7e08
+
+	partition Subscribers = m
+		mode: import
+		source =
+			let
+			    Source = Csv.Document(File.Contents("C:\\Users\\angry\\Downloads\\Customer-Churn-Analysis\\data\\subscription_customers.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+			    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+			    Typed0 = Table.TransformColumnTypes(Promoted, {{"customer_id", Int64.Type}, {"tenure_months", Int64.Type}, {"monthly_charges", type number}, {"support_tickets", Int64.Type}, {"contract_type", type text}, {"usage_hours", type number}, {"churn", Int64.Type}}),
+			    Banded = Table.AddColumn(Typed0, "TenureBand", each if [tenure_months] <= 12 then "0-12 mo" else if [tenure_months] <= 24 then "13-24 mo" else if [tenure_months] <= 48 then "25-48 mo" else "49+ mo", type text)
+			in
+			    Banded
+
