@@ -2,6 +2,8 @@
 
 Portfolio project using Python, SQL and Power BI.
 
+**Live view:** https://customer-churn-analysis-beryl.vercel.app
+
 ## Files
 - `data/subscription_customers.csv` — 650-row synthetic dataset
 - `notebooks/02_domain_analysis.ipynb` — domain-specific data quality checks, KPI analysis and visualizations
